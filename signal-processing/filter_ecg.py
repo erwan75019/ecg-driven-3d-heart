@@ -11,6 +11,7 @@ from scipy.signal import butter, sosfiltfilt
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = PROJECT_ROOT / "data" / "ludb" / "data.json"
+BUNDLED_RECORDS = PROJECT_ROOT / "web" / "data" / "ludb" / "records"
 OUTPUT_DIRECTORY = PROJECT_ROOT / "data" / "processed"
 
 
@@ -22,7 +23,7 @@ def parse_arguments():
         "--record",
         type=int,
         default=1,
-        help="1-based record number in data.json (default: 1)",
+        help="1-based LUDB record number (default: 1)",
     )
     parser.add_argument(
         "--low",
@@ -46,18 +47,20 @@ def parse_arguments():
 
 
 def load_record(record_number):
-    if not DATA_PATH.is_file():
-        raise FileNotFoundError(f"ECG dataset not found: {DATA_PATH}")
+    if DATA_PATH.is_file():
+        with DATA_PATH.open(encoding="utf-8") as data_file:
+            records = json.load(data_file)
+        if not isinstance(records, list):
+            raise ValueError("The local LUDB source must contain a list of records.")
+        if not 1 <= record_number <= len(records):
+            raise ValueError(f"Record number must be between 1 and {len(records)}.")
+        record = records[record_number - 1]
+    else:
+        if not 1 <= record_number <= 200:
+            raise ValueError("Bundled LUDB record number must be between 1 and 200.")
+        with (BUNDLED_RECORDS / f"record-{record_number}.json").open(encoding="utf-8") as record_file:
+            record = json.load(record_file)
 
-    with DATA_PATH.open(encoding="utf-8") as data_file:
-        records = json.load(data_file)
-
-    if not isinstance(records, list) or not 1 <= record_number <= len(records):
-        raise ValueError(
-            f"Record number must be between 1 and {len(records)}."
-        )
-
-    record = records[record_number - 1]
     if "fs" not in record or "ecg" not in record:
         raise ValueError(f"Record {record_number} has no fs or ecg field.")
 

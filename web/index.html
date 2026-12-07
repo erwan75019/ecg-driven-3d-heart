@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
 
@@ -24,7 +24,16 @@
 
 
 
-    <link rel="stylesheet" href="css/style.css?v=20261121-heart-view">
+    <script>
+        try {
+            if (localStorage.getItem("ecg-heart-theme") === "light") {
+                document.documentElement.dataset.theme = "light";
+            }
+        } catch {
+            // The dark default still applies when storage is unavailable.
+        }
+    </script>
+    <link rel="stylesheet" href="css/style.css?v=20261201-delivery">
 
 </head>
 
@@ -97,11 +106,11 @@
                     id="theme-toggle"
                     class="theme-toggle"
                     type="button"
-                    aria-pressed="false"
-                    aria-label="Switch to dark mode"
+                    aria-pressed="true"
+                    aria-label="Switch to light mode"
                 >
-                    <span class="theme-toggle__icon" aria-hidden="true">🌙</span>
-                    <span class="theme-toggle__label">Dark mode</span>
+                    <span class="theme-toggle__icon" aria-hidden="true">☀️</span>
+                    <span class="theme-toggle__label">Light mode</span>
                 </button>
             </div>
 
@@ -639,6 +648,7 @@
         </div>
         <form id="import-ecg-form" class="import-ecg-form">
             <p>Choose a single-channel CSV or a JSON record. Your file is processed on this device and kept only for this session.</p>
+            <button id="format-examples-button" class="control-button control-button--secondary import-examples-button" type="button" aria-haspopup="dialog" aria-controls="format-examples-dialog">View format examples</button>
             <label class="field-group" for="ecg-import-file"><span>ECG file (.csv or .json, up to 10 MB)</span><input id="ecg-import-file" type="file" accept=".csv,.json" required></label>
             <div id="csv-import-options" class="csv-import-options">
                 <p id="csv-file-summary" class="csv-file-summary" role="status" hidden></p>
@@ -651,6 +661,33 @@
             <p id="ecg-import-error" class="import-error" role="alert" hidden></p>
             <button id="submit-ecg-import" class="control-button control-button--primary" type="submit">Load ECG</button>
         </form>
+    </dialog>
+    <dialog id="format-examples-dialog" class="guide-dialog examples-dialog" aria-labelledby="format-examples-title">
+        <form method="dialog" class="report-dialog__header">
+            <h2 id="format-examples-title">ECG format examples</h2>
+            <button class="control-button control-button--secondary" type="submit">Close</button>
+        </form>
+        <div class="guide-dialog__content">
+                <p class="guide-note">These short, synthetic files illustrate the format. They are too short to show a full animation cycle. For your own CSV, use the actual sampling rate and choose one signal column.</p>
+            <details class="guide-data-example" name="format-examples" open>
+                <summary>Single-column CSV</summary>
+                <p>Sampling rate: <strong>100 Hz</strong>. Signal column: <strong>1</strong>. Separator: <strong>comma</strong>. First row is a header: <strong>off</strong>.</p>
+                <pre><code data-example="single-column.csv">Loading…</code></pre>
+                <a href="examples/single-column.csv" download>Download single-column CSV</a>
+            </details>
+            <details class="guide-data-example" name="format-examples">
+                <summary>Multi-column CSV</summary>
+                <p>Sampling rate: <strong>100 Hz</strong>. Signal column: <strong>2</strong> (ECG). Separator: <strong>comma</strong>. First row is a header: <strong>on</strong>. The time column is ignored.</p>
+                <pre><code data-example="multi-column.csv">Loading…</code></pre>
+                <a href="examples/multi-column.csv" download>Download multi-column CSV</a>
+            </details>
+            <details class="guide-data-example" name="format-examples">
+                <summary>JSON with annotations</summary>
+                <p>There are no CSV settings to enter. The file provides <code>fs</code> (100 Hz), <code>ecg</code> (one signal) and P, QRS and T time intervals in seconds.</p>
+                <pre><code data-example="annotated-ecg.json">Loading…</code></pre>
+                <a href="examples/annotated-ecg.json" download>Download annotated JSON</a>
+            </details>
+        </div>
     </dialog>
     <dialog id="report-dialog" class="report-dialog" aria-labelledby="report-dialog-title">
         <div class="report-dialog__header">
@@ -766,7 +803,7 @@
         </div>
         <nav class="guide-dialog__tabs" aria-label="Guide pages">
             <button class="guide-dialog__tab is-active" type="button" data-guide-page="use" aria-pressed="true">
-                Using the website
+                How to Use
             </button>
             <button class="guide-dialog__tab" type="button" data-guide-page="data" aria-pressed="false">
                 Adding ECG data
@@ -774,11 +811,15 @@
             <button class="guide-dialog__tab" type="button" data-guide-page="credits" aria-pressed="false">
                 Credits
             </button>
+            <button class="guide-dialog__tab" type="button" data-guide-page="about" aria-pressed="false">
+                About the Project
+            </button>
         </nav>
         <div class="guide-dialog__content">
             <section id="guide-page-use" class="guide-page" aria-labelledby="guide-use-title">
                 <p class="eyebrow">Quick start</p>
                 <h3 id="guide-use-title">Explore a recording</h3>
+                <button id="start-onboarding-tour" class="control-button control-button--primary" type="button" aria-haspopup="dialog" aria-controls="onboarding-tour">Start interactive tour</button>
                 <ol class="guide-steps">
                     <li><strong>Choose a record and heart model.</strong> Use the previous/next arrows to move through records, or Import ECG to load your own CSV or JSON file. The selectors load an ECG and one of the available animated heart models.</li>
                     <li><strong>Inspect the heart.</strong> Open Settings to choose a heart model, adjust its size and select a camera. Choose Orbit around heart to circle the stationary model, or Free camera to move and look independently. In Free camera, drag to look around, right-drag to move sideways, or use two fingers to pan/pinch. Focus the viewer and use W/S to move forward/back, A/D sideways and Q/E down/up. Reset view returns to the initial framing. The model size slider ranges from 0.5× to 4×.</li>
@@ -801,22 +842,20 @@
                     <li><strong>Register each record.</strong> Add the JSON file as <code>record-ID.json</code> and add its <code>id</code> and <code>label</code> to <code>web/data/ludb/index.json</code>. IDs must be unique and match the filenames.</li>
                     <li><strong>Check the result.</strong> Reload the site using a local web server, select the record, inspect its annotations and filtered signal, and open the report to verify the measurements.</li>
                 </ol>
-                <details class="guide-data-example">
-                    <summary>Click for more details — JSON example</summary>
-                    <p>This short example illustrates the structure. An imported signal needs at least 28 numeric samples.</p>
-                    <pre><code>{
-  "label": "Example ECG",
-  "fs": 500,
-  "ecg": [0.02, 0.08, 0.16],
-  "intervals": {
-    "P": [[0.10, 0.18]],
-    "QRS": [[0.20, 0.28]],
-    "T": [[0.35, 0.50]]
-  }
-}</code></pre>
-                    <p>See the <a href="data/ludb/records/record-1.json" target="_blank" rel="noopener noreferrer">reference ECG record</a> for a complete example in the format used by the application.</p>
-                </details>
+                <p class="guide-note"><a href="examples/annotated-ecg.json" download>Download the annotated JSON example</a> to try the format locally.</p>
                 <p class="guide-note"><code>signal-processing/export_ludb_for_web.py</code> exports the project's LUDB source data. Convert other datasets to the same JSON structure before registering them, and check their usage terms and privacy requirements. The Import ECG button reads CSV and JSON files on your device.</p>
+            </section>
+            <section id="guide-page-about" class="guide-page" aria-labelledby="guide-about-title" hidden>
+                <h3 id="guide-about-title">About the Project</h3>
+                <p>ECG-Driven 3D Heart is an educational project that connects the electrical activity visible on an ECG to a model of the cardiac cycle.</p>
+                <ul class="guide-steps">
+                    <li>Explore synchronized ECG playback and a 3D heart, import a recording, or review the signal and its measurements in the report.</li>
+                    <li>The site uses HTML, CSS, JavaScript, Canvas 2D and Three.js. ECG processing and imports run in the browser.</li>
+                    <li>Bundled ECG recordings come from the Lobachevsky University Electrocardiography Database (LUDB) via PhysioNet. See Credits for the dataset citation and model attributions.</li>
+                </ul>
+                <p class="guide-note">Wave detection for imported signals is experimental. The 3D animation illustrates timing and relative changes in ECG amplitude. It does not measure mechanical contraction or provide a medical diagnosis.</p>
+                <p><strong>Authors</strong> Erwan Vangu and Clovis Tiemtore<br><strong>Supervisor</strong> Ali Ismail-Fawaz</p>
+                <p><a href="https://github.com/erwan75019/ecg-driven-3d-heart" target="_blank" rel="noopener noreferrer">Project repository on GitHub</a></p>
             </section>
             <section id="guide-page-credits" class="guide-page" aria-labelledby="guide-credits-title" hidden>
                 <p class="eyebrow">Attribution</p>
@@ -830,18 +869,36 @@
                     <li><strong>“Human Heart.” by Ricardo Joel Arana.</strong> <a href="https://sketchfab.com/Ricardo47291" target="_blank" rel="noopener noreferrer">Author profile</a> · <a href="https://sketchfab.com/3d-models/human-heart-d0c176d08c884d5d8a4657c200a0c9bf" target="_blank" rel="noopener noreferrer">Model on Sketchfab</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</li>
                     <li><strong>“Realistic Heart Animated” by Pixio x AI Tutor.</strong> <a href="https://sketchfab.com/tsiorg" target="_blank" rel="noopener noreferrer">Author profile</a> · <a href="https://sketchfab.com/3d-models/realistic-heart-animated-913988af9ae74d40aacd95927dc0936f" target="_blank" rel="noopener noreferrer">Model on Sketchfab</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</li>
                 </ul>
-                <p class="guide-note">The model files are provided in <code>web/assets/models/</code>. All selected models are downloadable under CC BY 4.0. Please retain these attributions and the license terms when redistributing them.</p>
+                <p class="guide-note">The models in <code>assets/models/</code> are attributed above under CC BY 4.0. The project's own code is covered by the <a href="https://github.com/erwan75019/ecg-driven-3d-heart/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT license</a>.</p>
                 <h4>Libraries, data and signal processing</h4>
                 <ul class="guide-steps guide-credits-list">
                     <li><strong>Three.js 0.160</strong> is the browser's 3D rendering engine. <code>GLTFLoader</code> loads glTF/GLB models and <code>OrbitControls</code> provides interactive camera controls. Three.js is served from the <a href="https://unpkg.com/three@0.160.0/" target="_blank" rel="noopener noreferrer">unpkg CDN</a>. <a href="https://threejs.org/" target="_blank" rel="noopener noreferrer">Three.js official site</a>.</li>
                     <li>The Python scripts use <a href="https://numpy.org/" target="_blank" rel="noopener noreferrer">NumPy</a>, <a href="https://scipy.org/" target="_blank" rel="noopener noreferrer">SciPy</a> and <a href="https://matplotlib.org/" target="_blank" rel="noopener noreferrer">Matplotlib</a> for numerical processing and signal visualization.</li>
-                    <li>ECG recordings and annotations come from the <strong>Lobachevsky University Electrocardiography Database (LUDB)</strong>, distributed by <a href="https://physionet.org/content/ludb/" target="_blank" rel="noopener noreferrer">PhysioNet</a>. Any reuse or publication must follow the dataset's terms of use and include the bibliographic citation provided on its PhysioNet page.</li>
+                    <li>The bundled JSON records are single-channel exports of the <strong>Lobachevsky University Electrocardiography Database (LUDB), version 1.0.1</strong>, by Kalyakulina et al. (2021), PhysioNet, <a href="https://doi.org/10.13026/eegm-h675" target="_blank" rel="noopener noreferrer">DOI 10.13026/eegm-h675</a>. They are distributed under the <a href="https://physionet.org/content/ludb/view-license/1.0.1/" target="_blank" rel="noopener noreferrer">ODC Attribution license</a>. The <a href="data/ludb/NOTICE.md" download>ECG data notice</a> includes the citations. Demo records 202–205 are synthetic.</li>
                     <li>The project uses a <strong>0.5–40 Hz, order-4 Butterworth band-pass filter</strong>. The Python script uses <code>scipy.signal.butter</code> and <code>scipy.signal.sosfiltfilt</code>; the website uses a JavaScript implementation of the same filter type. Filtering is not ECG wave detection.</li>
                 </ul>
             </section>
         </div>
     </dialog>
 
+    <dialog id="onboarding-tour" class="onboarding-tour" aria-labelledby="tour-title" aria-describedby="tour-description">
+        <div id="tour-spotlight" class="tour-spotlight" aria-hidden="true"></div>
+        <div id="tour-card" class="tour-card">
+            <div class="tour-card__body">
+                <div class="tour-card__header">
+                    <p id="tour-progress" class="eyebrow" aria-live="polite"></p>
+                    <button id="tour-skip" class="control-button control-button--secondary" type="button">Skip</button>
+                </div>
+                <progress id="tour-progress-bar" class="tour-card__progress" aria-label="Tour progress" value="0"></progress>
+                <h2 id="tour-title" tabindex="-1" autofocus></h2>
+                <p id="tour-description"></p>
+                <div class="tour-card__actions">
+                    <button id="tour-back" class="control-button control-button--secondary" type="button">Back</button>
+                    <button id="tour-next" class="control-button control-button--primary" type="button">Next</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
 
 
     <script type="importmap">
@@ -863,7 +920,8 @@
     <script src="js/qrs-detection.js?v=20261119"></script>
     <script src="js/pt-wave-detection.js?v=20261125-p2"></script>
     <script src="js/ecg-import.js?v=20261125-csv-validation"></script>
-    <script src="js/main.js?v=20261125-ecg-source"></script>
+    <script src="js/site-experience.js?v=20261130-tour-placement"></script>
+    <script src="js/main.js?v=20261130-experience"></script>
 
     <script type="module" src="js/heart3d.js?v=20261121-heart-view"></script>
 

@@ -16,3 +16,7 @@ venv/
 
 # Local ECG datasets
 data/ludb/data.json
+data/raw/
+
+# Offline filter outputs
+data/processed/

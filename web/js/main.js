@@ -2380,18 +2380,6 @@ document.addEventListener("visibilitychange", () => {
 
 const THEME_STORAGE_KEY = "ecg-heart-theme";
 const themeToggle = document.getElementById("theme-toggle");
-const systemDarkMode = window.matchMedia("(prefers-color-scheme: dark)");
-
-function getSavedTheme() {
-    try {
-        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-        return savedTheme === "dark" || savedTheme === "light"
-            ? savedTheme
-            : null;
-    } catch {
-        return null;
-    }
-}
 
 function saveTheme(theme) {
     try {
@@ -2399,11 +2387,6 @@ function saveTheme(theme) {
     } catch {
         // localStorage may be unavailable in private/restricted contexts.
     }
-}
-
-function getInitialTheme() {
-    const savedTheme = getSavedTheme();
-    return savedTheme || (systemDarkMode.matches ? "dark" : "light");
 }
 
 function applyTheme(theme, persist = false) {
@@ -2454,13 +2437,7 @@ if (themeToggle) {
     });
 }
 
-systemDarkMode.addEventListener("change", (event) => {
-    if (getSavedTheme() === null) {
-        applyTheme(event.matches ? "dark" : "light");
-    }
-});
-
-applyTheme(getInitialTheme());
+applyTheme(document.documentElement.dataset.theme);
 
 
-initializeRecords();
+initializeSiteExperience(initializeRecords());
