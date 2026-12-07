@@ -842,7 +842,13 @@
                     <li><strong>Register each record.</strong> Add the JSON file as <code>record-ID.json</code> and add its <code>id</code> and <code>label</code> to <code>web/data/ludb/index.json</code>. IDs must be unique and match the filenames.</li>
                     <li><strong>Check the result.</strong> Reload the site using a local web server, select the record, inspect its annotations and filtered signal, and open the report to verify the measurements.</li>
                 </ol>
-                <p class="guide-note"><a href="examples/annotated-ecg.json" download>Download the annotated JSON example</a> to try the format locally.</p>
+                <p class="guide-note">
+                    <strong>Download ECG examples</strong><br>
+                    <a href="examples/annotated-ecg.json" download>Annotated JSON example</a> &middot;
+                    <a href="examples/single-column.csv" download>Single-column CSV example</a> &middot;
+                    <a href="examples/multi-column.csv" download>Multi-column CSV example</a><br>
+                    Try the CSV files via <strong>Import ECG</strong>. Use the annotated JSON format to add records permanently to the site.
+                </p>
                 <p class="guide-note"><code>signal-processing/export_ludb_for_web.py</code> exports the project's LUDB source data. Convert other datasets to the same JSON structure before registering them, and check their usage terms and privacy requirements. The Import ECG button reads CSV and JSON files on your device.</p>
             </section>
             <section id="guide-page-about" class="guide-page" aria-labelledby="guide-about-title" hidden>
