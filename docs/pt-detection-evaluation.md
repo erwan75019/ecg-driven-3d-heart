@@ -1,4 +1,4 @@
-# Experimental P/T detection and LUDB evaluation
+# Experimental P/T detection and P/QRS/T evaluation on LUDB
 
 [Back to the project README](../README.md)
 
@@ -108,13 +108,15 @@ comparison allows 1e-12 s for floating-point rounding at the inclusive limit.
 Candidate pairs are processed by increasing midpoint distance, using each
 prediction and reference at most once. This greedy rule can miss a globally
 optimal pairing in ambiguous cases. Its match counts agree with maximum
-cardinality for every scored phase and record in both versions. Unmatched
-predictions count as FP and unmatched references count as FN. Sensitivity is
+cardinality for P and T in both versions. For QRS, no interval had more than
+one eligible counterpart in the current run. Unmatched predictions count as
+FP and unmatched references count as FN. Sensitivity is
 TP/(TP+FN) and precision is TP/(TP+FP), computed from totals across records.
 
 The scoring span extends from the first to last supplied reference interval
 across all phases of each record. Predictions whose midpoint lies outside
-that span are excluded and counted separately in the per-record output,
+that span are excluded and counted separately in the per-record and summary
+outputs (`ignoredOutsideCoverage`),
 because recording edges may lack annotations. The span ranges from 0.242 to
 8.820 s per record, with a median of 7.278 s. Internal missing-wave regions
 are included. A phase without any reference wave can still contribute false
@@ -123,7 +125,68 @@ shown as `null`. Onset/offset errors are prediction minus reference, measured
 in milliseconds on matched waves only. Boundary MAE describes these matches,
 while sensitivity describes how many reference waves were matched.
 
-Initial version (v1), measured on 25 November 2026:
+### Current P/QRS/T results
+
+Measured on 10 December 2026 on records 1 through 200, with no records skipped.
+QRS predictions are the intervals returned by the browser's
+[offline Pan-Tompkins adaptation](../web/js/qrs-detection.js). It uses
+forward-backward 5–15 Hz filtering, a derivative, squaring, about 150 ms of
+centered integration and adaptive energy and amplitude thresholds. Its
+refractory period and RR-based searchback govern peak selection. It estimates
+interval boundaries from the detected R position, about 60 ms before R and
+80 ms after R, with clipping at signal boundaries and between adjacent peaks.
+
+| Phase | Reference intervals | TP | FP | FN | Sensitivity | Precision | Excluded predictions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| P | 1,401 | 1,228 | 105 | 173 | 87.65% | 92.12% | 421 |
+| QRS | 1,812 | 1,810 | 4 | 2 | 99.89% | 99.78% | 352 |
+| T | 1,629 | 1,356 | 30 | 273 | 83.24% | 97.84% | 418 |
+
+| Phase | Onset bias (ms) | Onset MAE (ms) | Offset bias (ms) | Offset MAE (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| P | +3.59 | 11.99 | -3.66 | 8.34 |
+| QRS | -11.96 | 15.41 | +30.93 | 32.37 |
+| T | +20.72 | 24.01 | +2.88 | 25.31 |
+
+Bias is the signed mean of prediction minus reference. Positive means later
+than the reference. MAE is the mean absolute error. Both use matched intervals
+only. P and T remain identical to the documented current results, including
+timing and exclusion counts. The per-record P and T output also matched a
+fresh full run of the evaluator before it was extended to QRS.
+
+### QRS error analysis
+
+196 of the 200 records had no unmatched reference or in-scope prediction.
+In records 83 and 110, both missed references had a candidate peak inside the
+annotated interval. A trace of the unmodified detector's decisions showed
+that neither candidate passed the adaptive thresholds and neither was
+recovered by searchback. The three unmatched predictions in record 104
+and the one in record 111 count as FP under this protocol.
+
+| Record | TP / FP / FN | Excluded | Observed discrepancy |
+| --- | --- | ---: | --- |
+| 83 | 9 / 0 / 1 | 0 | Reference 4.280–4.420 s. Candidate at 4.376 s passed the amplitude threshold but reached only 87% of the energy threshold. |
+| 104 | 0 / 3 / 0 | 8 | No QRS references are supplied for this lead. Two T annotations establish scoring coverage from 3.590 to 6.526 s, which contains three predicted QRS midpoints. QRS sensitivity is undefined for the record. |
+| 110 | 12 / 0 / 1 | 1 | Reference 7.742–7.816 s. Candidate at 7.780 s reached 51% of the energy threshold and 97% of the amplitude threshold. |
+| 111 | 7 / 1 / 0 | 2 | The prediction at 7.856–7.996 s has no overlapping QRS reference. |
+
+The FP label records disagreement with the supplied annotations. Without an
+independent review, especially for record 104, it does not establish that
+the signal lacks a physiological QRS at the predicted position. In addition,
+352 of 2,166 QRS predictions fall outside coverage and their correctness
+cannot be assessed by this comparison.
+
+All 1,810 matched QRS predictions were 140 ms wide. Their matched reference
+intervals averaged 97.12 ms (range 54–250 ms). The fixed window helps explain
+why estimated onsets are 11.96 ms early and offsets 30.93 ms late on average.
+Record 126 illustrates the distinction: all nine QRS complexes matched, but
+its offset MAE was 58.44 ms. High sensitivity and precision under the
+100 ms matching rule therefore describe finding complexes in the scored
+spans. Timing errors measure boundary agreement separately. This evaluation
+uses the bundled single-channel exports and provides no independent clinical
+validation.
+
+### Initial P/T results (v1), measured on 25 November 2026
 
 | Phase | Reference waves | TP | FP | FN | Sensitivity | Precision | Onset MAE | Offset MAE |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

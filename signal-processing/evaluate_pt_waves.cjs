@@ -6,6 +6,7 @@ const path = require('node:path');
 const {detectQrs} = require('../web/js/qrs-detection.js');
 const {detectPt} = require('../web/js/pt-wave-detection.js');
 
+const PHASES = ['P', 'QRS', 'T'];
 const CENTER_TOLERANCE_SECONDS = 0.1;
 // Keep the inclusive 100 ms cutoff despite floating-point subtraction error.
 const CENTER_ROUNDING_TOLERANCE_SECONDS = 1e-12;
@@ -56,15 +57,17 @@ function summarize(score) {
 
 function evaluateRecords(ids) {
     const directory = path.resolve(__dirname, '../web/data/ludb/records');
-    const totals = {};
-    for (const phase of ['P', 'T']) totals[phase] = {tp: 0, fp: 0, fn: 0, onsetErrorsMs: [], offsetErrorsMs: []};
+    const totals = Object.fromEntries(PHASES.map(phase => [phase, {
+        tp: 0, fp: 0, fn: 0, onsetErrorsMs: [], offsetErrorsMs: [], ignoredOutsideCoverage: 0
+    }]));
     const records = [];
     const skipped = [];
     for (const id of ids) {
         const record = JSON.parse(fs.readFileSync(path.join(directory, `record-${id}.json`), 'utf8'));
         // No reference QRS/P/T locations are passed to either detection step.
-        const qrs = detectQrs(record.ecg, record.fs);
-        const detected = detectPt(record.ecg, record.fs, qrs.intervals.QRS);
+        const qrsIntervals = detectQrs(record.ecg, record.fs).intervals.QRS;
+        const ptIntervals = detectPt(record.ecg, record.fs, qrsIntervals).intervals;
+        const detected = {...ptIntervals, QRS: qrsIntervals};
 
         const references = Object.values(record.intervals).flat();
         if (!references.length) {
@@ -73,19 +76,21 @@ function evaluateRecords(ids) {
         }
         const coverage = [Math.min(...references.map(pair => pair[0])),
             Math.max(...references.map(pair => pair[1]))];
-        const row = {id, coverageSeconds: coverage, detectedQrs: qrs.intervals.QRS.length};
-        for (const phase of ['P', 'T']) {
+        const row = {id, coverageSeconds: coverage, detectedQrs: qrsIntervals.length};
+        for (const phase of PHASES) {
             // End segments outside the annotated span cannot be scored reliably.
-            const predictions = detected.intervals[phase].filter(pair => {
+            const predictions = detected[phase].filter(pair => {
                 const center = (pair[0] + pair[1]) / 2;
                 return center >= coverage[0] && center <= coverage[1];
             });
             const score = matchIntervals(predictions, record.intervals[phase]);
-            for (const key of ['tp', 'fp', 'fn']) totals[phase][key] += score[key];
-            totals[phase].onsetErrorsMs.push(...score.onsetErrorsMs);
-            totals[phase].offsetErrorsMs.push(...score.offsetErrorsMs);
-            row[phase] = summarize(score);
-            row[phase].ignoredOutsideCoverage = detected.intervals[phase].length - predictions.length;
+            const total = totals[phase];
+            const ignoredOutsideCoverage = detected[phase].length - predictions.length;
+            for (const key of ['tp', 'fp', 'fn']) total[key] += score[key];
+            total.onsetErrorsMs.push(...score.onsetErrorsMs);
+            total.offsetErrorsMs.push(...score.offsetErrorsMs);
+            total.ignoredOutsideCoverage += ignoredOutsideCoverage;
+            row[phase] = {...summarize(score), ignoredOutsideCoverage};
         }
         records.push(row);
     }
@@ -94,7 +99,9 @@ function evaluateRecords(ids) {
         coverage: 'first to last reference interval across all phases; predicted centers outside excluded',
         timingErrors: 'prediction minus reference, matched waves only'},
     requestedRecords: ids.length, evaluatedRecords: records.length, skipped,
-    summary: {P: summarize(totals.P), T: summarize(totals.T)}, records};
+    summary: Object.fromEntries(PHASES.map(phase => [phase, {
+        ...summarize(totals[phase]), ignoredOutsideCoverage: totals[phase].ignoredOutsideCoverage
+    }])), records};
 }
 
 if (require.main === module) {

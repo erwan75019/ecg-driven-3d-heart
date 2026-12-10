@@ -2,7 +2,7 @@
 
 This document describes the browser's data handling, animation mapping and
 offline commands for maintaining the reference dataset. See the [README](../README.md)
-for deployment and the [P/T evaluation](pt-detection-evaluation.md) for the
+for deployment and the [P/QRS/T evaluation](pt-detection-evaluation.md) for the
 detector method, evaluation protocol and results.
 
 ## Import an ECG
@@ -26,7 +26,7 @@ reload. File contents stay on the device and do not change the bundled index.
 
 CSV import estimates P, QRS and T from signal samples. The estimates are
 experimental. Review questionable intervals and consult the
-[P/T detection method, LUDB evaluation and limits](pt-detection-evaluation.md).
+[P/T detection method, P/QRS/T evaluation and limits](pt-detection-evaluation.md).
 Imported plots fit the raw and filtered signals. Bundled records keep at least
 the usual [-1.2, 1.2] vertical range and expand it when needed.
 

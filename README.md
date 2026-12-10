@@ -57,11 +57,11 @@ Keep the asset and data credits when deploying the site.
 | `web/` | Static site built with HTML, CSS, native JavaScript, Canvas 2D and Three.js. |
 | `web/data/ludb/` and `web/assets/models/` | Bundled recordings, annotations, data notice and 3D models. |
 | `web/examples/` | Importable CSV and JSON format examples. |
-| `signal-processing/` | Offline Python filtering, CSV conversion and LUDB export, plus the Node.js P/T evaluator. |
+| `signal-processing/` | Offline Python filtering, CSV conversion and LUDB export, plus the Node.js P/QRS/T evaluator. |
 | `docs/` and `tests/` | Technical documentation, evaluation and automated tests. |
 
 - [Signal processing, 3D synchronization and Python tools](docs/implementation.md)
-- [P/T detection protocol, results and limitations](docs/pt-detection-evaluation.md)
+- [P/QRS/T evaluation protocol, results and limitations](docs/pt-detection-evaluation.md)
 
 ## Data and scientific limitations
 
